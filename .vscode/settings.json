@@ -1,0 +1,12 @@
+{
+    "workbench.experimental.cloudChanges.partialMatches.enabled": true,
+    "redhat.telemetry.enabled": true,
+    "editor.formatOnPaste": true,
+    "editor.allowVariableFontsInAccessibilityMode": true,
+    "editor.autoIndentOnPaste": true,
+    "editor.codeActions.triggerOnFocusChange": true,
+    "editor.bracketPairColorization.independentColorPoolPerBracketType": true,
+    "editor.columnSelection": true,
+    "editor.experimental.asyncTokenizationLogging": true,
+    "editor.foldingImportsByDefault": true
+}
