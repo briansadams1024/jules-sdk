@@ -102,7 +102,7 @@ export class ConfigureHandler implements ConfigureSpec {
     const created: string[] = [];
     const skipped: string[] = [];
 
-    for (const label of FLEET_LABELS) {
+    const promises = FLEET_LABELS.map(async (label) => {
       try {
         await this.octokit.rest.issues.createLabel({
           owner,
@@ -123,13 +123,21 @@ export class ConfigureHandler implements ConfigureSpec {
           skipped.push(label.name);
           this.emit({ type: 'configure:label:exists', name: label.name });
         } else {
-          return fail(
-            'GITHUB_API_ERROR',
-            `Failed to create label "${label.name}": ${error instanceof Error ? error.message : error}`,
-            true,
+          throw new Error(
+            `Failed to create label "${label.name}": ${error instanceof Error ? error.message : error}`
           );
         }
       }
+    });
+
+    try {
+      await Promise.all(promises);
+    } catch (error: unknown) {
+      return fail(
+        'GITHUB_API_ERROR',
+        error instanceof Error ? error.message : String(error),
+        true,
+      );
     }
 
     return ok({ created, deleted: [], skipped });
@@ -142,7 +150,7 @@ export class ConfigureHandler implements ConfigureSpec {
     const deleted: string[] = [];
     const skipped: string[] = [];
 
-    for (const label of FLEET_LABELS) {
+    const promises = FLEET_LABELS.map(async (label) => {
       try {
         await this.octokit.rest.issues.deleteLabel({
           owner,
@@ -160,13 +168,21 @@ export class ConfigureHandler implements ConfigureSpec {
           skipped.push(label.name);
           this.emit({ type: 'configure:label:exists', name: label.name });
         } else {
-          return fail(
-            'GITHUB_API_ERROR',
-            `Failed to delete label "${label.name}": ${error instanceof Error ? error.message : error}`,
-            true,
+          throw new Error(
+            `Failed to delete label "${label.name}": ${error instanceof Error ? error.message : error}`
           );
         }
       }
+    });
+
+    try {
+      await Promise.all(promises);
+    } catch (error: unknown) {
+      return fail(
+        'GITHUB_API_ERROR',
+        error instanceof Error ? error.message : String(error),
+        true,
+      );
     }
 
     return ok({ created: [], deleted, skipped });
