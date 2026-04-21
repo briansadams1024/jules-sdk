@@ -35,7 +35,7 @@ export class NodePlatform implements Platform {
     filepath: string,
     data: string,
     encoding: 'base64',
-    activityId?: string, // unused in Node.js, standard filesystem doesn't support this metadata easily
+    _activityId?: string, // unused in Node.js, standard filesystem doesn't support this metadata easily
   ): Promise<void> {
     const buffer = Buffer.from(data, encoding);
     await writeFile(filepath, buffer);
