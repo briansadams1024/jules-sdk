@@ -113,7 +113,7 @@ export class AuthDetectHandler implements AuthDetectSpec {
         success: false,
         error: {
           code: 'UNKNOWN_ERROR',
-          message: error instanceof Error ? error.message : String(error),
+          message: this.scrubSecrets(error instanceof Error ? error.message : String(error)),
           recoverable: false,
         },
       };
@@ -121,6 +121,23 @@ export class AuthDetectHandler implements AuthDetectSpec {
   }
 
   // ── Private helpers ──
+
+  private scrubSecrets(text: string): string {
+    let scrubbed = text;
+    const secretsToScrub = [
+      process.env.GITHUB_TOKEN,
+      process.env.FLEET_APP_PRIVATE_KEY,
+      process.env.FLEET_APP_PRIVATE_KEY_BASE64,
+      process.env.GITHUB_APP_PRIVATE_KEY,
+      process.env.GITHUB_APP_PRIVATE_KEY_BASE64,
+    ].filter(Boolean) as string[];
+
+    for (const secret of secretsToScrub) {
+      // Use split and join to replace all occurrences without needing escape regex
+      scrubbed = scrubbed.split(secret).join('***');
+    }
+    return scrubbed;
+  }
 
   private hasAppCredentials(): boolean {
     const appId = process.env.FLEET_APP_ID || process.env.GITHUB_APP_ID;
@@ -176,7 +193,7 @@ export class AuthDetectHandler implements AuthDetectSpec {
       }
     } catch (error: any) {
       const status = error?.status;
-      const message = error instanceof Error ? error.message : String(error);
+      const message = this.scrubSecrets(error instanceof Error ? error.message : String(error));
 
       const suggestion = method === 'token'
         ? 'Token is invalid or expired. Run `gh auth login` or set a new GITHUB_TOKEN.'
@@ -202,7 +219,7 @@ export class AuthDetectHandler implements AuthDetectSpec {
       await octokit.rest.repos.get({ owner, repo });
     } catch (error: any) {
       const status = error?.status;
-      const message = error instanceof Error ? error.message : String(error);
+      const message = this.scrubSecrets(error instanceof Error ? error.message : String(error));
 
       if (status === 404 || status === 403) {
         return {
