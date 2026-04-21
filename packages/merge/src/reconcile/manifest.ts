@@ -62,9 +62,21 @@ export const ManifestSchema = z.object({
 
 export type Manifest = z.infer<typeof ManifestSchema>;
 
-const MANIFEST_PATH =
+export function enforceSafeManifestPath(p: string): string {
+  const cwd = process.cwd();
+  const resolved = path.resolve(cwd, p);
+  if (!resolved.startsWith(cwd + path.sep) && resolved !== cwd) {
+    throw new Error(
+      `Path traversal detected: ${p} resolves outside the current working directory`,
+    );
+  }
+  return resolved;
+}
+
+const MANIFEST_PATH = enforceSafeManifestPath(
   process.env.JULES_MERGE_MANIFEST_PATH ||
-  path.join(process.cwd(), '.jules', 'merge', 'manifest.json');
+    path.join(process.cwd(), '.jules', 'merge', 'manifest.json'),
+);
 
 export function getManifestPath(): string {
   return MANIFEST_PATH;
@@ -73,10 +85,8 @@ export function getManifestPath(): string {
 export function readManifest(): Manifest | null {
   try {
     // One-time migration: .jules-merge/ → .jules/merge/
-    const legacyPath = path.join(
-      process.cwd(),
-      '.jules-merge',
-      'manifest.json',
+    const legacyPath = enforceSafeManifestPath(
+      path.join(process.cwd(), '.jules-merge', 'manifest.json'),
     );
     if (!fs.existsSync(MANIFEST_PATH) && fs.existsSync(legacyPath)) {
       const dir = path.dirname(MANIFEST_PATH);
