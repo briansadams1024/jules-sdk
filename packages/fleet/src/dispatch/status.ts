@@ -54,55 +54,58 @@ export async function getDispatchStatus(
     per_page: 100,
   });
 
-  const results: IssueDispatchStatus[] = [];
+  const results: IssueDispatchStatus[] = await Promise.all(
+    issueNumbers.map(async (issueNumber) => {
+      const [{ data: issue }, { data: comments }] = await Promise.all([
+        octokit.rest.issues.get({
+          owner,
+          repo,
+          issue_number: issueNumber,
+        }),
+        octokit.rest.issues.listComments({
+          owner,
+          repo,
+          issue_number: issueNumber,
+          per_page: 100,
+        }),
+      ]);
 
-  for (const issueNumber of issueNumbers) {
-    const { data: issue } = await octokit.rest.issues.get({
-      owner,
-      repo,
-      issue_number: issueNumber,
-    });
+      const dispatchComment = comments.find((c) =>
+        c.body?.includes(DISPATCH_MARKER),
+      );
 
-    const { data: comments } = await octokit.rest.issues.listComments({
-      owner,
-      repo,
-      issue_number: issueNumber,
-      per_page: 100,
-    });
+      let dispatchEvent: DispatchEvent | null = null;
+      if (dispatchComment?.body) {
+        const sessionMatch = dispatchComment.body.match(
+          /Session:\s*\[?`([^`]+)`\]?/,
+        );
+        dispatchEvent = {
+          sessionId: sessionMatch?.[1] ?? 'unknown',
+          timestamp: dispatchComment.created_at,
+          commentId: dispatchComment.id,
+        };
+      }
 
-    const dispatchComment = comments.find((c) =>
-      c.body?.includes(DISPATCH_MARKER),
-    );
+      const linkedPRs = openPRs
+        .filter(
+          (pr) =>
+            pr.body?.includes(`#${issueNumber}`) ||
+            pr.body?.includes(`Fixes #${issueNumber}`) ||
+            pr.body?.includes(`Closes #${issueNumber}`),
+        )
+        .map((pr) => pr.number);
 
-    let dispatchEvent: DispatchEvent | null = null;
-    if (dispatchComment?.body) {
-      const sessionMatch = dispatchComment.body.match(/Session:\s*\[?`([^`]+)`\]?/);
-      dispatchEvent = {
-        sessionId: sessionMatch?.[1] ?? 'unknown',
-        timestamp: dispatchComment.created_at,
-        commentId: dispatchComment.id,
+      return {
+        number: issueNumber,
+        open: issue.state === 'open',
+        labels: (issue.labels ?? []).map((l: any) =>
+          typeof l === 'string' ? l : l.name,
+        ),
+        dispatchEvent,
+        linkedPRs,
       };
-    }
-
-    const linkedPRs = openPRs
-      .filter(
-        (pr) =>
-          pr.body?.includes(`#${issueNumber}`) ||
-          pr.body?.includes(`Fixes #${issueNumber}`) ||
-          pr.body?.includes(`Closes #${issueNumber}`),
-      )
-      .map((pr) => pr.number);
-
-    results.push({
-      number: issueNumber,
-      open: issue.state === 'open',
-      labels: (issue.labels ?? []).map((l: any) =>
-        typeof l === 'string' ? l : l.name,
-      ),
-      dispatchEvent,
-      linkedPRs,
-    });
-  }
+    }),
+  );
 
   return results;
 }
