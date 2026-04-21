@@ -1,0 +1,15 @@
+🧹 [Code Health] Use typed results for discoverCommands
+
+🎯 **What:**
+Updated the return type of `discoverCommands()` in `packages/fleet/src/cli/index.ts` to use `CommandDef` from `citty` instead of a generic `any`.
+
+💡 **Why:**
+Using a generic `Record<string, any>` removes type safety. By properly typing the command discovery result as `Record<string, CommandDef>`, we ensure that the dynamically loaded CLI commands match the expected structure defined by the `citty` library. This improves maintainability and type safety without affecting runtime behavior.
+
+✅ **Verification:**
+- Successfully passed type checking via `bun run typecheck`.
+- Ran the test suite using `bun test` and verified no new failures were introduced.
+- Booted the CLI locally (`bun run src/cli/index.ts --help`) to ensure it still successfully loads and lists the dynamically discovered commands.
+
+✨ **Result:**
+Type safety and readability have improved within the CLI command initialization flow, making the contract clearer for developers extending the CLI in the future.

@@ -16,7 +16,7 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { defineCommand, runMain } from 'citty';
+import { defineCommand, runMain, type CommandDef } from 'citty';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -29,8 +29,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * development so new *.command.ts files are picked up immediately
  * without editing this file (avoids merge conflict hotspot).
  */
-async function discoverCommands(): Promise<Record<string, any>> {
-  const commands: Record<string, any> = {};
+async function discoverCommands(): Promise<Record<string, CommandDef>> {
+  const commands: Record<string, CommandDef> = {};
 
   // Prefer build-time manifest for reliability after npm install
   let names: string[];
