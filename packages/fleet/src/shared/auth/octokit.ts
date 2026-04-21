@@ -18,7 +18,7 @@ import { cachePlugin } from './cache-plugin.js';
 import { resolvePrivateKey } from './resolve-key.js';
 
 /** Octokit with built-in ETag caching */
-const CachedOctokit = Octokit.plugin(cachePlugin) as typeof Octokit;
+const CachedOctokit = Octokit.plugin(cachePlugin as any) as typeof Octokit;
 
 /**
  * Canonical env var name for the private key.
