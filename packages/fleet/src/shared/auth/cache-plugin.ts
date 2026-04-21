@@ -1,3 +1,5 @@
+import type { Octokit } from 'octokit';
+import type { RequestOptions, OctokitResponse } from '@octokit/types';
 // Copyright 2026 Google LLC
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -97,8 +99,7 @@ export function invalidateEntries(patterns: string[]): number {
  * Cache dir: $TMPDIR/fleet-cache/ (or FLEET_CACHE_DIR env var)
  * Set FLEET_CACHE=0 to disable entirely.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function cachePlugin(octokit: any) {
+export function cachePlugin(octokit: Octokit) {
   if (process.env.FLEET_CACHE === '0') return;
 
   const cacheDir = getCacheDir();
@@ -117,7 +118,7 @@ export function cachePlugin(octokit: any) {
   let misses = 0;
   let revalidations = 0;
 
-  function cacheKey(options: any): string {
+  function cacheKey(options: RequestOptions): string {
     const stable: Record<string, unknown> = {
       method: options.method,
       url: options.url,
@@ -128,10 +129,10 @@ export function cachePlugin(octokit: any) {
       stable[k] = v;
     }
 
-    if (options.data) {
-      stable._body = typeof options.data === 'string'
-        ? options.data
-        : JSON.stringify(options.data);
+    if ('data' in options) {
+      stable._body = typeof (options as any).data === 'string'
+        ? (options as any).data
+        : JSON.stringify((options as any).data);
     }
 
     return createHash('sha1').update(JSON.stringify(stable)).digest('hex');
@@ -176,7 +177,7 @@ export function cachePlugin(octokit: any) {
     }
   }
 
-  octokit.hook.wrap('request', async (request: any, options: any) => {
+  octokit.hook.wrap('request', async (request, options) => {
     const key = cacheKey(options);
     const cached = readEntry(key);
     const isPost = options.method === 'POST';
@@ -195,7 +196,7 @@ export function cachePlugin(octokit: any) {
       // POST/GraphQL: TTL fallback (no ETag available)
       hits++;
       urlIndex.set(key, options.url);
-      return { data: cached.entry.data, status: 200, headers: {} };
+      return { data: cached.entry.data, status: 200, headers: {}, url: options.url } as unknown as OctokitResponse<any>;
     } else {
       misses++;
     }
@@ -209,7 +210,7 @@ export function cachePlugin(octokit: any) {
       if (error.status === 304 && cached) {
         touchFile(key);
         urlIndex.set(key, options.url);
-        return { data: cached.entry.data, status: 200, headers: {} };
+        return { data: cached.entry.data, status: 200, headers: {}, url: options.url } as unknown as OctokitResponse<any>;
       }
       throw error;
     }
