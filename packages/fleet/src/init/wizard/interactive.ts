@@ -341,15 +341,15 @@ export async function runInitWizard(
 
     const templatesToCheck = buildWorkflowTemplates(intervalMinutes);
     const octokit = createFleetOctokit();
-    const existingFiles: string[] = [];
-    for (const tmpl of templatesToCheck) {
-      try {
-        await octokit.rest.repos.getContent({ owner, repo, path: tmpl.repoPath });
-        existingFiles.push(tmpl.repoPath);
-      } catch {
-        // File doesn't exist — will be created fresh
-      }
-    }
+    const results = await Promise.allSettled(
+      templatesToCheck.map((tmpl) =>
+        octokit.rest.repos.getContent({ owner, repo, path: tmpl.repoPath }).then(() => tmpl.repoPath)
+      )
+    );
+    const existingFiles = results
+      .filter((r): r is PromiseFulfilledResult<string> => r.status === 'fulfilled')
+      .map((r) => r.value);
+
     if (existingFiles.length > 0) {
       p.log.warn(`Found ${existingFiles.length} existing workflow file(s):`);
       for (const f of existingFiles) {
