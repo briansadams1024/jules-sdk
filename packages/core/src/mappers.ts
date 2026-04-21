@@ -21,7 +21,7 @@ import {
   createGeneratedFiles,
   parseUnidiffWithContent,
 } from './artifacts.js';
-import { AutomatedSessionFailedError } from './errors.js';
+import { AutomatedSessionFailedError, JulesError } from './errors.js';
 import {
   Activity,
   Artifact,
@@ -62,7 +62,7 @@ export function mapRestArtifactToSdkArtifact(
     return new MediaArtifact(restArtifact.media, platform, activityId);
   }
   // This provides a fallback, though the API should always provide a known type.
-  throw new Error(`Unknown artifact type: ${JSON.stringify(restArtifact)}`);
+  throw new JulesError(`Unknown artifact type: ${JSON.stringify(restArtifact)}`);
 }
 
 /**
@@ -158,7 +158,7 @@ export function mapRestActivityToSdkActivity(
   }
 
   // Fallback for unknown activity types.
-  throw new Error('Unknown activity type');
+  throw new JulesError('Unknown activity type');
 }
 
 export function mapRestStateToSdkState(state: string): SessionState {
@@ -200,7 +200,7 @@ export function mapRestSourceToSdkSource(rest: RestSource): Source {
       },
     };
   }
-  throw new Error(`Unknown source type: ${JSON.stringify(rest)}`);
+  throw new JulesError(`Unknown source type: ${JSON.stringify(rest)}`);
 }
 
 export function mapRestOutputToSdkOutput(
@@ -218,7 +218,7 @@ export function mapRestOutputToSdkOutput(
       changeSet: rest.changeSet,
     };
   }
-  throw new Error(`Unknown output type: ${JSON.stringify(rest)}`);
+  throw new JulesError(`Unknown output type: ${JSON.stringify(rest)}`);
 }
 
 export function mapRestSessionToSdkSession(
