@@ -230,6 +230,32 @@ describe('AuthDetectHandler', () => {
       }
     });
 
+    it('scrubs GITHUB_TOKEN from error messages', async () => {
+      process.env.GITHUB_TOKEN = 'ghp_secret_token_to_scrub';
+      const { Octokit } = await import('octokit');
+      vi.mocked(Octokit).mockImplementation(() => ({
+        rest: {
+          repos: {
+            get: vi.fn(),
+          },
+          users: {
+            getAuthenticated: vi.fn().mockRejectedValue(
+              Object.assign(new Error('Failed with token ghp_secret_token_to_scrub in it'), { status: 401 }),
+            ),
+          },
+        },
+      }) as any);
+
+      const handler = new AuthDetectHandler();
+      const result = await handler.execute({ owner: 'owner', repo: 'repo' });
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.code).toBe('HEALTH_CHECK_FAILED');
+        expect(result.error.message).toContain('Failed with token *** in it');
+        expect(result.error.message).not.toContain('ghp_secret_token_to_scrub');
+      }
+    });
+
     it('returns REPO_NOT_FOUND on 404 (auth valid, repo missing)', async () => {
       process.env.GITHUB_TOKEN = 'ghp_valid';
       const { Octokit } = await import('octokit');
